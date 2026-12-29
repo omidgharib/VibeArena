@@ -1,0 +1,122 @@
+[
+  {
+    "hour": 8,
+    "district": "north",
+    "load": 32
+  },
+  {
+    "hour": 9,
+    "district": "north",
+    "load": 35
+  },
+  {
+    "hour": 10,
+    "district": "north",
+    "load": 29
+  },
+  {
+    "hour": 11,
+    "district": "north",
+    "load": 44
+  },
+  {
+    "hour": 12,
+    "district": "north",
+    "load": 55
+  },
+  {
+    "hour": 13,
+    "district": "north",
+    "load": 47
+  },
+  {
+    "hour": 14,
+    "district": "north",
+    "load": 51
+  },
+  {
+    "hour": 15,
+    "district": "north",
+    "load": 43
+  },
+  {
+    "hour": 16,
+    "district": "north",
+    "load": 56
+  },
+  {
+    "hour": 17,
+    "district": "north",
+    "load": 62
+  },
+  {
+    "hour": 18,
+    "district": "north",
+    "load": 54
+  },
+  {
+    "hour": 19,
+    "district": "north",
+    "load": 46
+  },
+  {
+    "hour": 8,
+    "district": "south",
+    "load": 21
+  },
+  {
+    "hour": 9,
+    "district": "south",
+    "load": 24
+  },
+  {
+    "hour": 10,
+    "district": "south",
+    "load": 28
+  },
+  {
+    "hour": 11,
+    "district": "south",
+    "load": 21
+  },
+  {
+    "hour": 12,
+    "district": "south",
+    "load": 20
+  },
+  {
+    "hour": 13,
+    "district": "south",
+    "load": 35
+  },
+  {
+    "hour": 14,
+    "district": "south",
+    "load": 40
+  },
+  {
+    "hour": 15,
+    "district": "south",
+    "load": 28
+  },
+  {
+    "hour": 16,
+    "district": "south",
+    "load": 25
+  },
+  {
+    "hour": 17,
+    "district": "south",
+    "load": 34
+  },
+  {
+    "hour": 18,
+    "district": "south",
+    "load": 32
+  },
+  {
+    "hour": 19,
+    "district": "south",
+    "load": 28
+  }
+]

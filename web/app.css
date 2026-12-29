@@ -1,0 +1,73 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--border:#2c2d40;--mint:#68e4c4;--ink:#f3f2fd;--violet:#baa5ff}
+body{margin:0;background:#0d0e17;color:var(--ink);font:14px/1.95 Tahoma,Arial,sans-serif}
+[hidden]{display:none!important}
+header,.row,strong,nav{display:flex;align-items:center;gap:12px}
+header{height:68px;padding:0 3%;background:#12131f;border-bottom:1px solid var(--border);direction:ltr}
+strong{font:bold 23px Arial;letter-spacing:-1px;gap:0;margin-right:auto}
+strong svg{margin-right:9px}
+span,h3{color:var(--violet)}
+small,time{color:var(--mint)}
+small{font-size:13px}
+time{font:bold 19px monospace}
+#status{direction:rtl}
+button,input,textarea,select{font:inherit;color:inherit;background:#212235;border:1px solid #37394e;border-radius:9px;padding:6px 13px}
+button,summary,select{cursor:pointer}
+button:hover,button.active{background:#393354;border-color:#a28bff}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:#a78bfa;color:#140e29;font-weight:bold;border:0}
+.primary:hover{background:#c1afff}
+input,textarea,form button{width:100%;margin:6px 0 12px}
+input,textarea{background:#10111b;padding:10px 12px;outline-color:var(--violet)}
+textarea{vertical-align:top;min-height:84px;resize:vertical}
+p{color:#c1c2d5;white-space:pre-line}
+.center{min-height:calc(100dvh - 68px);display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 30% 48%,#261c51,transparent 52%)}
+.landing{display:grid;grid-template-columns: minmax(290px,380px) 1fr;align-items:center;gap:7%;width:min(100%,1040px)}
+.art{width:100%;filter:drop-shadow(0 10px 30px #7851ff33)}
+#enter small{letter-spacing:3px;font:600 12px monospace}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.5;margin:12px 0}
+#enter p{margin:0 0 30px;font-size:16px}
+#enter button,#enter input{height:50px}
+.card,#races article,#codes:not(:empty){border-radius:18px;border:1px solid var(--border);background:#171824;padding:26px;width:min(100%,620px);margin-bottom:18px}
+#admin{display:grid;grid-template-columns:1fr 1.3fr;gap:36px;margin:36px auto;width:min(94%,1200px)}
+#admin section{min-width:0}
+#races article{width:100%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#error:not(:empty){position:fixed;top:68px;right:50%;transform:translateX(50%);z-index:5;background:#651f40;padding:8px 18px;border-radius:8px}
+#desk{display:grid;grid-template-columns:23% 41% 36%;height:calc(100dvh - 68px)}
+#desk>*,#editor,#source{min-width:0;min-height:0}
+aside,#preview{padding:16px;background:#141521;overflow:auto}
+#editor{display:flex;flex-direction:column;border-inline:1px solid var(--border)}
+nav{gap:4px;padding:8px;overflow:auto;flex-wrap:wrap}
+nav button{font:13px monospace;padding:7px 9px;border-radius:5px}
+#source{display:flex;flex:1;background:#0e101b}
+#code,#lines,#highlight{font:14px/23px Consolas,monospace;margin:0;padding:12px;border:0;border-radius:0;white-space:pre;tab-size:2}
+#buffer{position:relative;min-width:0;flex:1}
+#code,#highlight{position:absolute;inset:0;height:100%;width:100%;overflow:auto}
+#highlight{pointer-events:none;color:#ece9ff;overflow:hidden}
+#highlight i{font-style:normal;color:var(--mint)}
+#highlight b{font-weight:400;color:#cb9aff}
+#highlight em{font-style:normal;color:#919bae}
+#code{resize:none;outline:0;background:transparent;color:transparent;caret-color:white}
+#code::selection{background:#6464bd66;color:transparent}
+@media(forced-colors:active){#highlight{display:none}#code{color:CanvasText}}
+#lines{flex:none;color:#797995;text-align:right;overflow:hidden;background:#111320}
+#editor>.row,details{padding:9px 14px;border-top:1px solid var(--border)}
+details{background:#12131f}
+details .row{margin-top:5px}
+#log{color:var(--mint);max-height:105px;overflow:auto;margin:8px 0}
+#twist:not(:empty),#chat p{background:#242036;padding:10px;border-radius:8px;overflow-wrap:anywhere}
+#twist:not(:empty){border-right:3px solid var(--violet)}
+#chat{max-height:27vh;overflow:auto}
+#ask{margin-top:14px}
+#preview{display:flex;flex-direction:column;gap:14px}
+#preview b{margin-left:auto}
+.screen{overflow:auto;flex:1;background:#090a10;border-radius:10px}
+iframe{width:100%;height:100%;display:block;border:none;margin:auto;background:#09111e}
+@media(max-width:950px){
+ #desk,#admin{display:flex;flex-direction:column;height:auto}
+ #editor{height:78vh}#preview{height:70vh}
+ header{height:auto;min-height:68px;flex-wrap:wrap;gap:7px;padding:8px}
+ #status{font-size:12px}
+ .art{display:none}.landing{display:block;max-width:400px}
+}

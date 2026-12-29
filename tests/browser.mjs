@@ -1,0 +1,56 @@
+// Run with a local Playwright installation and Chrome.
+import {createRequire} from 'node:module'
+import {once} from 'node:events'
+import {serve} from '../server.mjs'
+import assert from 'node:assert/strict'
+const {chromium}=createRequire(import.meta.url)(process.env.VA_PLAYWRIGHT||'playwright-core')
+const browser=await chromium.launch({channel:'chrome',headless:true})
+let time=Date.now()
+const server=serve({file:':memory:',config:null,admin:'test-admin',now:()=>time})
+server.listen(0,'127.0.0.1')
+await once(server,'listening')
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:940}})
+  page.setDefaultTimeout(7500)
+  page.on('pageerror',err=>console.error(err.message))
+  await page.goto('http://127.0.0.1:'+server.address().port)
+  await page.click('#practice')
+  await page.click('#join')
+  const preview=page.frameLocator('#frame')
+  await preview.locator('svg').waitFor()
+  await page.click('#test')
+  await page.waitForFunction(()=>document.querySelector('#log').textContent.includes('FAIL'))
+  const code=await page.inputValue('#code')
+  await page.fill('#code',code.replace('row.hour < since',"row.hour < since || (district !== '*' && row.district !== district)"))
+  await page.click('#save')
+  await page.click('#test')
+  await page.waitForFunction(()=>document.querySelector('#log').textContent.split('PASS').length===4)
+  await page.context().setOffline(true)
+  await page.fill('#code',(await page.inputValue('#code'))+'\n// reconnect')
+  await page.click('#save')
+  await page.waitForFunction(()=>document.querySelector('#saved').textContent.includes('ذخیره نشد'))
+  await page.context().setOffline(false)
+  await page.waitForFunction(()=>document.querySelector('#saved').textContent.endsWith('2'))
+  await page.fill('#prompt','line')
+  await page.click('#send')
+  await preview.locator('polyline').waitFor()
+  await page.reload()
+  await page.click('#join')
+  await preview.locator('polyline').waitFor()
+  time+=26*60000
+  await page.waitForSelector('#twist:not(:empty)')
+  time+=20*60000
+  await page.waitForSelector('#receipt')
+  assert.match(await page.innerText('#receipt'),/Rev  +3/)
+  await page.click('#leave')
+  await page.fill('#key','test-admin')
+  await page.click('#enter button.primary')
+  await page.fill('[name=names]','a\nb\nc\nd\ne')
+  await page.click('#create button')
+  await page.waitForSelector('#codes pre')
+  assert.equal((await page.innerText('#codes pre')).split('\n').length,5)
+  console.log('Chrome passed: editor, public test, assistant, recovery, stage, receipt and organizer')
+}finally{
+  await browser.close()
+  server.close()
+}

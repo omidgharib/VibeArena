@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VibeArena | مسابقهٔ فرانت‌اند</title>
+<link rel="stylesheet" href="/app.css">
+<header>
+  <strong dir="ltr"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path fill="#b198ff" d="M0 1h8l8 14 8-14h8L16 28Z"/><path fill="#63ebce" d="M12 1h8l-4 7Z"/></svg>Vibe<span>Arena</span></strong>
+  <div id="status"></div><time dir="ltr"></time>
+  <small id="network">● متصل</small><button id="leave" hidden>خروج</button>
+</header>
+<div id="error" role="alert"></div>
+<main id="login" class="center">
+ <div class="landing">
+  <form id="enter">
+   <small dir="ltr">FRONTEND &nbsp; / &nbsp; ARENA 01</small>
+   <h1>ورود به مسابقه</h1>
+   <p>با کد دعوت وارد شوید یا در یک محیط مستقل، امکانات مسابقه را امتحان کنید.</p>
+   <label for="key">کد دعوت یا کلید برگزارکننده</label>
+   <input id="key" dir="ltr" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" required>
+   <button class="primary">ورود به محیط مسابقه　←</button>
+   <button id="practice" type="button">شروع تمرین ۴۵ دقیقه‌ای</button>
+  </form>
+  <svg class="art" viewBox="0 0 500 450" aria-hidden="true">
+   <defs>
+    <linearGradient id="glass" x2="1" y2=".6"><stop stop-color="#9171ff"/><stop offset="1" stop-color="#311b77"/></linearGradient>
+    <pattern id="grid" width="60" height="32" patternUnits="userSpaceOnUse"><path d="M0 0L60 32M60 0L0 32" stroke="#998aff" opacity=".18"/></pattern>
+    <g id="layer"><path d="M70 204v14l180 96 180-96v-14" fill="#281861" stroke="#9075ff"/><path d="M70 204l180-96 180 96-180 96Z" fill="url(#glass)" stroke="#d4caff" stroke-width="2"/></g>
+   </defs>
+   <path d="M10 250l240-128 240 128-240 128Z" fill="url(#grid)"/>
+   <use href="#layer" y="71" opacity=".42"/><use href="#layer" y="35" opacity=".72"/>
+   <use href="#layer"/><path d="M70 175l180-96 180 96-180 96Z" fill="#493985" fill-opacity=".52" stroke="#a197ff"/>
+   <path d="M207 147l-54 28 54 28m86-56 54 28-54 28m-8-78-70 100" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+   <g stroke="#6bedd6" stroke-dasharray="4 5"><path d="M70 175v-64m360 64V82M250 271v131"/></g>
+   <g fill="#6bedd6"><circle cx="70" cy="106" r="5"/><circle cx="430" cy="78" r="5"/><circle cx="250" cy="404" r="5"/></g>
+  </svg>
+ </div>
+</main>
+<main id="admin" hidden>
+ <form id="create" class="card">
+  <h2>ساخت مسابقه</h2>
+  <label>عنوان<input name="title" required maxlength="80"></label>
+  <label>شروع به وقت تهران<input type="datetime-local" name="date" required></label>
+  <div class="row"><label>مدت (دقیقه)<input name="minutes" type="number" min="2" max="240" required></label>
+  <label>دقیقهٔ تغییر<input name="change" type="number" min="1" required></label>
+  <label>سهمیه دستیار<input name="quota" type="number" min="1" max="30" required></label></div>
+  <label>صورت مسئله<textarea name="brief" required></textarea></label>
+  <label>تغییر محرمانه<textarea name="twist" required></textarea></label>
+  <label>نام شرکت‌کنندگان، هر نفر یک خط<textarea name="names" required></textarea></label>
+  <button class="primary">زمان‌بندی و تولید کدها</button>
+ </form>
+ <section><h2>پایش مسابقه</h2><p id="mode"></p><div id="codes"></div><div id="races"></div></section>
+</main>
+<main class="center" id="lobby" hidden><section class="card">
+ <small id="person"></small><h1 id="title"></h1><p id="dates"></p>
+ <p>کد، پیام‌ها، استفاده از دستیار و فرمان‌های ساخت و تست ثبت می‌شوند. مدیر سرور به داده‌ها دسترسی دارد. در حالت زنده، پیام و فایل‌ها به مدل ارسال می‌شوند. اطلاعات حساس وارد نکنید. استفاده از هوش مصنوعی بیرونی مجاز نیست.</p>
+ <p id="rules"></p><p>تحویل خودکار از آخرین نسخهٔ ذخیره‌شده انجام می‌شود. برای ورود دوباره، کدتان را نگه دارید.</p>
+ <button class="primary" id="join">ورود به کارگاه</button>
+</section></main>
+<main id="desk" hidden>
+ <aside>
+  <small id="who"></small><h2 id="task"></h2><p id="brief"></p><p id="twist"></p>
+  <h3 id="ai"></h3><div id="chat"></div>
+  <form id="ask"><textarea id="prompt" required maxlength="2000" placeholder="درخواست خود را بنویسید"></textarea>
+   <button class="primary" id="send">ارسال درخواست</button><button type="button" id="stop" hidden>توقف</button>
+  </form>
+ </aside>
+ <section id="editor" dir="ltr">
+  <nav id="files"></nav>
+  <div id="source"><pre id="lines"></pre><div id="buffer"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" aria-label="Code" wrap="off" spellcheck="false"></textarea></div></div>
+  <div class="row" dir="rtl"><button id="save">ذخیره</button><small id="saved"></small><button id="reload" hidden>بارگیری نسخهٔ سرور</button></div>
+  <details open><summary>Terminal</summary>
+   <div class="row"><button id="build">▷ Build</button><button id="test">✓ Test</button></div><pre id="log"></pre>
+  </details>
+ </section>
+ <section id="preview">
+  <div class="row"><b>پیش‌نمایش</b><select id="width" aria-label="عرض پیش‌نمایش"><option value="100%">کامل</option><option value="375px">375px</option><option value="768px">768px</option></select><button id="refresh">↻ اجرا</button></div>
+  <div class="screen"><iframe title="پیش‌نمایش" id="frame" sandbox="allow-scripts"></iframe></div>
+  <iframe id="suite" hidden sandbox="allow-scripts" title="آزمون عمومی"></iframe>
+ </section>
+</main>
+<main class="center" id="end" hidden><section class="card">
+ <small>✓ پایان مسابقه</small><h1>رسید تحویل</h1><p id="final"></p><pre id="receipt" dir="ltr"></pre>
+ <button class="primary" id="download">دریافت رسید و فایل‌ها</button>
+</section></main>
+<script type="module" src="/app.js"></script>
+</html>
