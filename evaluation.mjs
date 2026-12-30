@@ -1,5 +1,5 @@
 import {judge} from './runner.mjs'
-import {modelCost} from './agent.mjs'
+import {modelCost,modelHeaders,parseModelJson} from './agent.mjs'
 import {compile} from './preview.mjs'
 import {audit} from './audit.mjs'
 
@@ -31,14 +31,14 @@ async function ask(config,send,criteria,evidence,task,usage,signal){
     signal.throwIfAborted()
     try{
       const res=await send(config.url,{method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(45000)]),
-        headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},
+        headers:modelHeaders(config,'vibearena-grading'),
         body:JSON.stringify({model:config.model,stream:false,max_tokens:3000,messages})})
       if(!res.ok)throw Error('provider')
       const result=await res.json()
       const {prompt_tokens:i,completion_tokens:o}=result.usage||{}
       if(![i,o].every(x=>Number.isSafeInteger(x)&&x>0))throw Error('usage')
       usage.push({model:config.model,input:i,output:o,costUSD:modelCost(config,i,o)})
-      return validateVotes(JSON.parse(result.choices[0].message.content),criteria,evidence)
+      return validateVotes(parseModelJson(result.choices?.[0]?.message?.content),criteria,evidence)
     }catch{if(n===1)throw Error('model')}
   }
 }

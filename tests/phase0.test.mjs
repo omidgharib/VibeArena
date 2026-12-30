@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { openArena,read,starter } from '../arena.mjs'
-import { changeChart,modelConfig } from '../agent.mjs'
+import { changeChart,modelConfig,modelHeaders,parseModelJson } from '../agent.mjs'
 import { launch,judge } from '../runner.mjs'
 
 function setup(t){
@@ -94,4 +94,10 @@ test('AIFA uses the pinned gateway and never supplies credentials to other provi
   const custom={...env,VA_MODEL_URL:'https://example.invalid/chat',VA_MODEL:'other',VA_INPUT_USD_M:'1',VA_OUTPUT_USD_M:'2'}
   assert.throws(()=>modelConfig(custom),/invalid model configuration/)
   assert.equal(modelConfig({...custom,VA_MODEL_KEY:'separate'}).key,'separate')
+  const headers=modelHeaders(config,'room-123')
+  assert.equal(headers['x-user-id'],'room-123')
+  assert.equal(headers['x-session-id'],'room-123')
+  assert.notEqual(headers['x-request-id'],modelHeaders(config,'room-123')['x-request-id'])
+  assert.equal(modelHeaders(modelConfig({...custom,VA_MODEL_KEY:'separate'}))['x-user-id'],undefined)
+  assert.deepEqual(parseModelJson('```json\n{"message":"ok"}\n```'),{message:'ok'})
 })

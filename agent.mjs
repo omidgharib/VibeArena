@@ -4,6 +4,9 @@ import { createServer } from 'vite'
 import { validateChart } from './arena.mjs'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
+import { randomUUID } from 'node:crypto'
+
+export const AIFA_URL='https://aifa-chatbot.sandpod.ir/v1/chat/completions'
 
 export function aifaKey(file=new URL('./.env',import.meta.url)){
   try {
@@ -29,7 +32,7 @@ export function modelConfig(env={...process.env,AIFA_API_KEY:aifaKey()}) {
   const aifa=!env.VA_MODEL_URL && !!env.AIFA_API_KEY
   if (!aifa && !env.VA_MODEL_URL) return null
   // Never forward the workstation's AIFA credential to a custom provider.
-  const url=new URL(aifa?'https://aifa-chatbot.sandpod.ir/v1/chat/completions':env.VA_MODEL_URL)
+  const url=new URL(aifa?AIFA_URL:env.VA_MODEL_URL)
   const model=aifa?'developer-model':env.VA_MODEL
   const key=aifa?env.AIFA_API_KEY:env.VA_MODEL_KEY
   const unpriced=aifa && env.VA_INPUT_USD_M==null && env.VA_OUTPUT_USD_M==null
@@ -38,6 +41,23 @@ export function modelConfig(env={...process.env,AIFA_API_KEY:aifaKey()}) {
   if (url.protocol!=='https:' || !model || !key ||
     (!unpriced && ![input,output].every(n=>Number.isFinite(n) && n>=0))) throw Error('invalid model configuration')
   return {url,model,key,input,output}
+}
+
+// AIFA uses request, user and session identifiers for tracking. Never include
+// invitation codes, names, API keys or other credentials in these identifiers.
+export function modelHeaders(config,session='vibearena',user=session){
+  const headers={Authorization:'Bearer '+config.key,'Content-Type':'application/json'}
+  if(config.url?.href===AIFA_URL)Object.assign(headers,{
+    'x-request-id':randomUUID(),'x-session-id':session,'x-user-id':user
+  })
+  return headers
+}
+
+export function parseModelJson(content){
+  if(typeof content!=='string')throw Error('invalid model JSON')
+  const trimmed=content.trim()
+  const fenced=trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i)
+  return JSON.parse(fenced?fenced[1].trim():trimmed)
 }
 
 export function modelCost(config,i,o){
@@ -55,7 +75,7 @@ export async function changeChart(arena,key,config,send=fetch) {
     if (config) {
       const response=await send(config.url,{
         method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
-        headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},
+        headers:modelHeaders(config,snapshot.room||'vibearena-demo'),
         body:JSON.stringify({model:config.model,stream:false,max_tokens:128,messages:[{role:'user',content:prompt}]})
       })
       if (!response.ok) throw Error('model HTTP '+response.status)
