@@ -2,6 +2,18 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { validateChart } from './arena.mjs'
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+
+export function aifaKey(file=new URL('./.env',import.meta.url)){
+  try {
+    const local=parseEnv(readFileSync(file,'utf8')).AIFA_API_KEY?.trim()
+    if(local) return local
+  } catch(error) {
+    if(error.code!=='ENOENT') throw error
+  }
+  return process.env.AIFA_API_KEY
+}
 
 export async function renderChart(chart) {
   // Only the repository's trusted component is imported. The model supplies data.
@@ -13,13 +25,23 @@ export async function renderChart(chart) {
   } finally { await vite.close() }
 }
 
-export function modelConfig(env=process.env) {
-  if (!env.VA_MODEL_URL) return null
-  const url=new URL(env.VA_MODEL_URL)
-  const input=Number(env.VA_INPUT_USD_M),output=Number(env.VA_OUTPUT_USD_M)
-  if (url.protocol!=='https:' || !env.VA_MODEL || !env.VA_MODEL_KEY ||
-    ![input,output].every(n=>Number.isFinite(n) && n>=0)) throw Error('invalid model configuration')
-  return {url,model:env.VA_MODEL,key:env.VA_MODEL_KEY,input,output}
+export function modelConfig(env={...process.env,AIFA_API_KEY:aifaKey()}) {
+  const aifa=!env.VA_MODEL_URL && !!env.AIFA_API_KEY
+  if (!aifa && !env.VA_MODEL_URL) return null
+  // Never forward the workstation's AIFA credential to a custom provider.
+  const url=new URL(aifa?'https://aifa-chatbot.sandpod.ir/v1/chat/completions':env.VA_MODEL_URL)
+  const model=aifa?'developer-model':env.VA_MODEL
+  const key=aifa?env.AIFA_API_KEY:env.VA_MODEL_KEY
+  const unpriced=aifa && env.VA_INPUT_USD_M==null && env.VA_OUTPUT_USD_M==null
+  const input=unpriced?null:Number(env.VA_INPUT_USD_M)
+  const output=unpriced?null:Number(env.VA_OUTPUT_USD_M)
+  if (url.protocol!=='https:' || !model || !key ||
+    (!unpriced && ![input,output].every(n=>Number.isFinite(n) && n>=0))) throw Error('invalid model configuration')
+  return {url,model,key,input,output}
+}
+
+export function modelCost(config,i,o){
+  return config.input==null || config.output==null ? null : (i*config.input+o*config.output)/1e6
 }
 
 export async function changeChart(arena,key,config,send=fetch) {
@@ -34,14 +56,14 @@ export async function changeChart(arena,key,config,send=fetch) {
       const response=await send(config.url,{
         method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
         headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},
-        body:JSON.stringify({model:config.model,max_tokens:128,messages:[{role:'user',content:prompt}]})
+        body:JSON.stringify({model:config.model,stream:false,max_tokens:128,messages:[{role:'user',content:prompt}]})
       })
       if (!response.ok) throw Error('model HTTP '+response.status)
       const reply=await response.json()
       const {prompt_tokens:i,completion_tokens:o}=reply.usage ?? {}
       if (![i,o].every(n=>Number.isSafeInteger(n)&&n>0)) throw Error('missing usage')
       Object.assign(evidence,{model:config.model,inputTokens:i,outputTokens:o,
-        costUSD:(i*config.input+o*config.output)/1e6})
+        costUSD:modelCost(config,i,o)})
       raw=reply.choices[0].message.content
     }
     const chart=validateChart(raw)

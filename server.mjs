@@ -9,13 +9,19 @@ import { modelConfig } from './agent.mjs'
 import { contests,defaults } from './contest.mjs'
 import { assist } from './assistant.mjs'
 import { compile,frame } from './preview.mjs'
+import { results } from './results.mjs'
 
 export function serve({file,admin,now=Date.now,config=modelConfig(),send},server=createServer()){
   if(!admin)throw Error('Missing organizer key')
   const store=contests(file,now)
   const pending=new Map()
-  store.tick()
-  const timer=setInterval(()=>store.tick(),1000)
+  const grading=results(store,now,{config,send,image:process.env.VA_RUNNER_IMAGE,auditImage:process.env.VA_AUDIT_IMAGE})
+  const tick=()=>{
+    store.tick()
+    grading.drain().catch(()=>console.error('Grading interrupted, retrying queued submissions'))
+  }
+  tick()
+  const timer=setInterval(tick,1000)
   const assets={'/':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/app.css':['app.css','text/css']}
   server.on('request',async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
@@ -38,17 +44,20 @@ export function serve({file,admin,now=Date.now,config=modelConfig(),send},server
       const body=JSON.parse(raw)
       const token=req.headers.authorization?.replace(/^Bearer /,'')||''
       const reply=data=>res.end(JSON.stringify(data))
+      if(req.url==='/board')return reply(grading.spectator(body.race))
       if(req.url==='/practice'){
         const race=store.create({...defaults,names:['کاربر تمرینی'],start:now()},true)
         return reply(race.invitations[0])
       }
       if(token===admin){
+        if(req.url==='/results')return reply(grading.admin(body))
         if(req.url==='/state')return reply({admin:true,defaults,now:now(),rows:store.monitor(),live:!!config})
         if(req.url==='/create')return reply(store.create(body))
       }
-      if(req.url==='/create')throw Error('forbidden')
+      if(req.url==='/create'||req.url==='/results')throw Error('forbidden')
       const p=store.player(token)
       switch(req.url){
+        case '/report':return reply(grading.mine(p,body.message,body.version))
         case '/state':return reply({...store.state(p,body.after,body.rev),live:!!config&&!p.practice,busy:pending.has(p.room)})
         case '/edit':return reply(store.edit(p,body))
         case '/build':{
@@ -79,11 +88,11 @@ export function serve({file,admin,now=Date.now,config=modelConfig(),send},server
         default:throw Error('invalid')
       }
     }catch(e){
-      res.statusCode=({forbidden:403,conflict:409,locked:423,quota:429,model:502})[e.message]||400
-      res.end(JSON.stringify({error:['locked','forbidden','conflict','quota','model','busy'].includes(e.message)?e.message:'invalid'}))
+      res.statusCode=({forbidden:403,conflict:409,locked:423,quota:429,model:502,review:409})[e.message]||400
+      res.end(JSON.stringify({error:['locked','forbidden','conflict','quota','model','busy','review'].includes(e.message)?e.message:'invalid'}))
     }
   })
-  server.once('close',()=>{clearInterval(timer);store.close()})
+  server.once('close',()=>{clearInterval(timer);grading.stop();store.close()})
   return server
 }
 

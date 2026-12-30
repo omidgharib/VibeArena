@@ -5,6 +5,7 @@ const errors={forbidden:'کد ورود معتبر نیست',invalid:'مقادی�
 let token=sessionStorage.code||'', state, offset=0, after=0, files, rev=-1, path='series.ts'
 let polling=false, joined=false, dirty=false, conflict=false, saving, debounce, managed=false, buildId=0
 let retry=false, lastRequest
+errors.review='ابتدا موارد معلق، رتبه‌های حساس و اعتراض‌ها را بازبینی کنید. بدون کالیبراسیون معتبر همهٔ رأی‌ها نیاز به تأیید دارند.'
 function warn(message){$('error').textContent=message}
 async function api(url,data={}){
   const res=await fetch('/'+url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -57,6 +58,7 @@ function dashboard(){
     box.style.whiteSpace='pre-line'
     box.textContent=r.title+' • '+date(r.start)+'\nرسیدها '+rows.filter(i=>i.receipt).length+' از '+rows.length+'\n'+
       rows.map(i=>[i.name,'نسخه '+i.rev,'درخواست '+i.used,i.checkpoint!=null?'مرحله دوم':'',i.receipt?'✓ تحویل شد':''].filter(Boolean).join('  ·  ')).join('\n')
+    if(rows.every(i=>i.receipt))box.append(document.createElement('br'),button('داوری و انتشار نتایج',()=>judging(r)))
     $('races').append(box)
   }
 }
@@ -81,6 +83,7 @@ function render(){
     'نسخه '+rev+'  ·  '+(s.used>=s.quota*.8?'⚠ ':'')+'درخواست '+s.used+' از '+s.quota
   if(s.receipt){
     show('end')
+    $('report').hidden=!!s.practice
     $('final').textContent=s.name+' • '+s.title+' • '+date(s.receipt.deadline)+(dirty?'\nویرایش تأییدنشده در تحویل نیست.':'')
     $('receipt').textContent='ID   '+s.receipt.id+'\nRev  '+s.receipt.rev+'\nSHA-256   '+s.receipt.digest
     $('download').onclick=()=>download('submission',{receipt:s.receipt,version:s.version,files})
@@ -259,3 +262,172 @@ window.onbeforeunload=e=>{if(dirty&&!state?.receipt){e.preventDefault();e.return
 setInterval(clock,500)
 setInterval(poll,1600)
 poll()
+
+const modal=$('scores'),panel=$('scoreBody')
+$('closeScores').onclick=()=>modal.close()
+function el(tag,text,cls){
+  const node=document.createElement(tag)
+  if(text!=null)node.textContent=text
+  if(cls)node.className=cls
+  return node
+}
+function button(text,fn){
+  const b=el('button',text)
+  b.type='button'
+  b.onclick=async()=>{
+    b.disabled=true
+    $('scoreError')?.remove()
+    try{await fn()}catch(err){
+      const error=el('p',err.message,'alert')
+      error.id='scoreError'
+      panel.prepend(error)
+      if(!modal.open)warn(err.message)
+      else modal.scrollTop=0
+    }finally{b.disabled=false}
+  }
+  return b
+}
+function openScores(title){
+  $('scoreTitle').textContent=title
+  panel.replaceChildren()
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+}
+const fmt=n=>n.toLocaleString('fa-IR',{maximumFractionDigits:2})
+function board(data){
+  panel.append(el('h3','جدول نهایی • نسخهٔ '+fmt(data.version)))
+  if(data.reason)panel.append(el('p',data.reason))
+  for(const r of data.board){
+    const row=el('div',null,'scoreRow')
+    row.append(el('small','رتبهٔ '+fmt(r.rank)),el('b',r.name),el('b',fmt(r.total)+' / ۱۰۰'))
+    panel.append(row)
+  }
+}
+$('publicBoard').onclick=action(async()=>{
+  const race=prompt('شناسهٔ مسابقه را وارد کنید')?.trim()
+  if(!race)return
+  const data=await api('board',{race})
+  openScores('نتایج مسابقه')
+  board(data)
+})
+function csv(rows){
+  const escape=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,s=>"'"+s).replaceAll('"','""')+'"'
+  const lines=[['رتبه','نام نمایشی','امتیاز'],...rows.map(r=>[r.rank,r.name,r.total])]
+  const a=el('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  a.download='results.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+async function judging(r){
+  const call=(op,args={})=>api('results',{race:r.id,op,...args})
+  const data=await call('list'),cal=data.calibration
+  openScores('داوری • '+r.title)
+  const refresh=()=>judging(r)
+  panel.append(el('p','شناسهٔ جدول عمومی  '+r.id),button('به‌روزرسانی',refresh))
+  const pending=data.rows.filter(x=>x.pending).length
+  panel.append(el('h3',fmt(data.rows.length-pending)+' از '+fmt(data.rows.length)+' کارنامهٔ اولیه ثبت شد'))
+  panel.append(el('p','امتیازها تا تکمیل معیارها موقت‌اند. سه رتبهٔ اول و فاصلهٔ حداکثر دو امتیاز از مرز جایزه بازبینی می‌شوند.'))
+  for(const row of data.rows){
+    const line=el('div',null,'scoreRow')
+    const status=row.pending?'در صف داوری':row.appeal?'اعتراض باز':row.reviewed?'تأیید شد':row.missing?fmt(row.missing)+' معیار معلق':
+      row.flagged||row.sensitive||!cal?.pass?'نیازمند بازبینی':'آماده'
+    line.append(el('b',row.name),el('small',status),el('b',row.pending?'—':fmt(row.total)))
+    if(!row.pending)line.append(button('بررسی',()=>detail(row,call,data.rubric,refresh)))
+    panel.append(line)
+  }
+  const block=el('details')
+  const samples=el('textarea')
+  samples.dir='ltr'
+  samples.placeholder='82,80,84'
+  block.append(el('summary',cal?'میانگین اختلاف '+fmt(cal.mae)+(cal.pass?' • قابل قبول':' • تأیید دستی الزامی'):'کالیبراسیون • تأیید دستی برای همه الزامی است'),
+    el('p','حداقل ۱۰ پاسخ متفاوت، در هر خط سه نمره از ۱۰۰ با اعداد انگلیسی و کاما به ترتیب ماشین، داور اول و داور دوم. سقف اختلاف میانگین ۵ است.'),
+    samples,button('ثبت ارزیابی',async()=>{
+      await call('calibrate',{samples:samples.value.trim().split(/\r?\n/).map(line=>line.split(',').map(s=>s.trim()?Number(s):null))})
+      await refresh()
+    }))
+  panel.append(block)
+  const publish=button(data.version?'انتشار نسخهٔ اصلاحی':'انتشار نتایج',async()=>{
+    const reason=data.version?prompt('دلیل اصلاح عمومی'):undefined
+    if(data.version&&!reason||!confirm('نام نمایشی و امتیاز تمام شرکت‌کنندگان منتشر شود؟'))return
+    await call('publish',{version:data.version,reason})
+    await refresh()
+  })
+  publish.className='primary'
+  panel.append(publish)
+  if(data.version)panel.append(button('CSV نسخهٔ '+fmt(data.version),()=>csv(data.board)))
+}
+async function detail(row,call,rubric,refresh){
+  const receipt=row.receipt
+  const d=await call('detail',{receipt})
+  const rev=d.rev
+  openScores('بازبینی • '+receipt.slice(0,8))
+  panel.append(button('بازگشت',refresh),el('p','نسخهٔ رأی '+fmt(rev)+' • '+d.digest))
+  for(const a of d.appeals)panel.append(el('p','اعتراض • '+a.message+'\n'+(a.answer||'منتظر پاسخ'),'alert'))
+  for(const issue of d.issues)panel.append(el('p',issue,'alert'))
+  const evidence=el('details')
+  evidence.append(el('summary','شواهد، مصرف داور و تاریخچهٔ رأی‌ها'))
+  for(const [key,value] of Object.entries({...d.evidence,usage:JSON.stringify(d.usage),history:JSON.stringify(d.history)})){
+    const pre=el('pre',value)
+    pre.dir='auto'
+    evidence.append(el('small',key),pre)
+  }
+  panel.append(evidence)
+  const fields={},total=el('h3')
+  const update=()=>{total.textContent='جمع فعلی  '+fmt(Object.values(fields).reduce((n,f)=>n+Number(f.value),0))+' از ۱۰۰'}
+  for(const c of rubric){
+    const v=d.votes.find(v=>v.criterion===c.id)
+    const field=fields[c.id]=el('input')
+    Object.assign(field,{type:'number',min:0,max:c.max,step:'any',required:true,value:v?.points??'',oninput:update})
+    field.setAttribute('aria-label',c.label)
+    const line=el('div',null,'scoreRow')
+    line.append(el('b',c.label+' از '+fmt(c.max)),el('small',v?(v.needsReview?'بازبینی • ':'')+v.reason+' ('+v.evidenceIds.join(', ')+')':'بدون رأی'),field)
+    panel.append(line)
+  }
+  update()
+  const reason=el('textarea')
+  reason.placeholder='دلیل رأی و مرجع شواهد هر معیار اصلاح‌شده یا پاسخ اعتراض (قابل مشاهده برای شرکت‌کننده)'
+  panel.append(total,reason)
+  if(!d.blocked)panel.append(button('تأیید و ثبت رأی',async()=>{
+    const points={}
+    for(const [id,f] of Object.entries(fields)){
+      if(!f.reportValidity())return
+      points[id]=f.valueAsNumber
+    }
+    await call('review',{receipt,rev,points,reason:reason.value})
+    await refresh()
+  }))
+  if(!row.reviewed)panel.append(button('اجرای دوبارهٔ داوری',async()=>{
+    await call('retry',{receipt,rev})
+    await refresh()
+  }))
+}
+async function report(args={}){
+  const data=await api('report',args)
+  openScores('کارنامهٔ من')
+  if(!data.ready){
+    panel.append(el('p',data.graded?'کارنامه در انتظار بازبینی و انتشار است.':'تحویل در صف داوری است.'),button('به‌روزرسانی',()=>report()))
+    return
+  }
+  const {card,version}=data
+  panel.append(el('h1',fmt(card.total)+' از ۱۰۰'),el('h3','رتبهٔ '+fmt(card.rank)+' • '+date(data.at)))
+  for(const [group,points] of Object.entries(card.groups)){
+    const box=el('details'),items=data.rubric.filter(c=>c.group===group)
+    const max=items.reduce((n,c)=>n+c.max,0)
+    box.append(el('summary',group+'　'+fmt(points)+' / '+fmt(max)))
+    for(const c of items){
+      const v=card.votes.find(v=>v.criterion===c.id)
+      box.append(el('b',c.label+' • '+fmt(v.points)+' از '+fmt(c.max)),el('p',v.reason+' • '+v.evidenceIds.join(', ')))
+    }
+    panel.append(box)
+  }
+  if(card.note)panel.append(el('p',card.note))
+  for(const a of data.appeals)panel.append(el('p',a.message+'\n'+(a.answer||'در حال بررسی')))
+  if(Date.now()+offset<data.until&&!data.appeals.some(a=>a.version===version)){
+    const message=el('textarea')
+    message.placeholder='دلیل اعتراض و معیار مورد نظر'
+    panel.append(el('small','مهلت اعتراض تا '+date(data.until)),message,button('ثبت اعتراض',()=>report({message:message.value,version})))
+  }
+  board(data)
+}
+$('report').onclick=action(()=>report())

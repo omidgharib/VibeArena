@@ -4,8 +4,12 @@
   "scripts":{
     "test":"node --test tests/*.test.mjs",
     "test:browser":"node tests/browser.mjs",
+    "test:results-browser":"node tests/results-browser.mjs",
+    "test:pilot":"node --test tests/results.test.mjs",
     "demo":"node demo.mjs",
     "verify":"node demo.mjs --strict",
+    "judge":"node grading.mjs",
+    "check:aifa":"node check-aifa.mjs",
     "build":"node --check web/app.js && node --check server.mjs && tsc --noEmit && vite build city",
     "start":"node server.mjs","dev":"node server.mjs","city":"vite city --host 127.0.0.1"
   },

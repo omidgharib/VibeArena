@@ -20,6 +20,7 @@
    <input id="key" dir="ltr" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" required>
    <button class="primary">ورود به محیط مسابقه　←</button>
    <button id="practice" type="button">شروع تمرین ۴۵ دقیقه‌ای</button>
+   <button id="publicBoard" type="button">جدول نتایج منتشرشده</button>
   </form>
   <svg class="art" viewBox="0 0 500 450" aria-hidden="true">
    <defs>
@@ -53,7 +54,7 @@
 </main>
 <main class="center" id="lobby" hidden><section class="card">
  <small id="person"></small><h1 id="title"></h1><p id="dates"></p>
- <p>کد، پیام‌ها، استفاده از دستیار و فرمان‌های ساخت و تست ثبت می‌شوند. مدیر سرور به داده‌ها دسترسی دارد. در حالت زنده، پیام و فایل‌ها به مدل ارسال می‌شوند. اطلاعات حساس وارد نکنید. استفاده از هوش مصنوعی بیرونی مجاز نیست.</p>
+ <p>کد، پیام‌ها، استفاده از دستیار و فرمان‌های ساخت و تست ثبت می‌شوند. مدیر سرور به داده‌ها دسترسی دارد. در حالت زنده، پیام‌ها و فایل‌ها برای کمک و داوری به مدل ارسال می‌شوند. نام نمایشی و امتیاز در جدول نهایی قابل مشاهده‌اند. اطلاعات حساس وارد نکنید. استفاده از هوش مصنوعی بیرونی مجاز نیست.</p>
  <p id="rules"></p><p>تحویل خودکار از آخرین نسخهٔ ذخیره‌شده انجام می‌شود. برای ورود دوباره، کدتان را نگه دارید.</p>
  <button class="primary" id="join">ورود به کارگاه</button>
 </section></main>
@@ -82,6 +83,8 @@
 <main class="center" id="end" hidden><section class="card">
  <small>✓ پایان مسابقه</small><h1>رسید تحویل</h1><p id="final"></p><pre id="receipt" dir="ltr"></pre>
  <button class="primary" id="download">دریافت رسید و فایل‌ها</button>
+ <button id="report">کارنامه و رتبه‌بندی</button>
 </section></main>
+<dialog id="scores" dir="rtl"><div class="row"><h2 id="scoreTitle"></h2><button id="closeScores">بستن ×</button></div><div id="scoreBody"></div></dialog>
 <script type="module" src="/app.js"></script>
 </html>

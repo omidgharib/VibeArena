@@ -82,3 +82,16 @@ test('clean judges agree and discriminate references',async t=>{
   assert.deepEqual(a.checks,b.checks)
   assert(a.checks.every(c=>c.pass))
 })
+
+test('AIFA uses the pinned gateway and never supplies credentials to other providers',()=>{
+  const env={AIFA_API_KEY:'fake-aifa'}
+  const config=modelConfig(env)
+  assert.equal(config.url.href,'https://aifa-chatbot.sandpod.ir/v1/chat/completions')
+  assert.equal(config.key,env.AIFA_API_KEY)
+  assert.equal(config.model,'developer-model')
+  assert.equal(config.input,null)
+  assert.equal(modelConfig({}),null)
+  const custom={...env,VA_MODEL_URL:'https://example.invalid/chat',VA_MODEL:'other',VA_INPUT_USD_M:'1',VA_OUTPUT_USD_M:'2'}
+  assert.throws(()=>modelConfig(custom),/invalid model configuration/)
+  assert.equal(modelConfig({...custom,VA_MODEL_KEY:'separate'}).key,'separate')
+})
